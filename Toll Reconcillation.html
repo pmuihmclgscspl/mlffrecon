@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toll Reconciliation Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chart.js DataLabels Plugin -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Custom scrollbar for table */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="bg-slate-50 font-sans text-slate-800 p-4 md:p-8 min-h-screen">
+
+    <!-- HEADER -->
+    <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Toll Reconciliation Dashboard</h1>
+            <p class="text-slate-500 mt-1 flex items-center">
+                <i data-lucide="file-spreadsheet" class="w-4 h-4 mr-2"></i>
+                Data Date: 09.03.2026 | Analyzing MLFF vs TMCC Discrepancies | Prepared by: Samrat Manav | M/s. Gaia Smart Cities Solutions Private Limited
+            </p>
+        </div>
+    </header>
+
+    <!-- KPI GRID -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="kpi-container">
+        <!-- Injected via JS -->
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        
+        <!-- CHART 1: REVENUE ASSURANCE -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Revenue Assurance by Vehicle Class</h2>
+                    <p class="text-sm text-slate-500">Comparing processed revenue: MLFF vs TMCC</p>
+                </div>
+                <div class="p-2 bg-indigo-50 text-indigo-600 rounded-lg">
+                    <i data-lucide="activity" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative h-72 w-full">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- CHART 2: TAG VS NON-TAG PIE -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <div class="mb-2">
+                <h2 class="text-lg font-bold text-slate-800">TAG vs Non-TAG (MLFF)</h2>
+                <p class="text-sm text-slate-500">Classification by Presence of Tag ID</p>
+            </div>
+            <div class="relative flex-1 min-h-[250px] w-full flex items-center justify-center">
+                <canvas id="tagPieChart"></canvas>
+            </div>
+            <div class="mt-4 bg-slate-50 p-3 rounded-lg flex items-start text-sm">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 mr-2 flex-shrink-0"></i>
+                <p class="text-slate-600">Classification is based directly on dataset: if a <strong class="text-slate-800">Tag ID</strong> exists, it is counted as TAG. Missing IDs are Non-TAG.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        
+        <!-- CHART 3: HOURLY TRAFFIC TREND -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Traffic Comparison Trend</h2>
+                    <p class="text-sm text-slate-500">Hourly volume overlay (MLFF vs TMCC)</p>
+                </div>
+                <div class="p-2 bg-blue-50 text-blue-600 rounded-lg">
+                    <i data-lucide="trending-up" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative h-72 w-full">
+                <canvas id="trafficChart"></canvas>
+            </div>
+        </div>
+
+        <!-- EXCEPTIONS BREAKDOWN -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <div class="mb-6">
+                <h2 class="text-lg font-bold text-slate-800">MLFF Exceptions</h2>
+                <p class="text-sm text-slate-500">Categorization of flagged tags</p>
+            </div>
+            <div class="flex-1 space-y-4" id="exceptions-container">
+                <!-- Injected via JS -->
+            </div>
+            <button class="mt-6 w-full py-2 bg-slate-50 text-indigo-600 font-medium text-sm rounded-lg hover:bg-slate-100 transition flex justify-center items-center">
+                 View Exception Logs <i data-lucide="refresh-ccw" class="w-4 h-4 ml-2"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ROW: TAG ID RECONCILIATION -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        
+        <!-- HORIZONTAL BAR CHART -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Tag ID Reconciliation Match Status</h2>
+                    <p class="text-sm text-slate-500">Cross-referencing unique Tag IDs between MLFF and TMCC records</p>
+                </div>
+                <div class="p-2 bg-emerald-50 text-emerald-600 rounded-lg">
+                    <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="tagMatchChart"></canvas>
+            </div>
+            <div class="mt-4 bg-slate-50 p-4 rounded-lg flex items-start text-sm border border-slate-100">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-500 mr-3 flex-shrink-0 mt-0.5"></i>
+                <p class="text-slate-600">
+                    <strong class="text-slate-800">Action Required:</strong> 1,135 tags were processed by MLFF but missing from TMCC. 890 tags in TMCC but absent in MLFF. These <strong class="text-slate-800">2,025</strong> disjoint transactions drive the variance.
+                </p>
+            </div>
+        </div>
+
+        <!-- MISSING TXN PERCENTAGE CHART -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col">
+            <div class="flex justify-between items-center mb-2">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Missing Transactions %</h2>
+                    <p class="text-sm text-slate-500">Breakdown of unmatched records</p>
+                </div>
+                <div class="p-2 bg-rose-50 text-rose-600 rounded-lg">
+                    <i data-lucide="pie-chart" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative flex-1 min-h-[200px] w-full flex items-center justify-center">
+                <canvas id="missingPieChart"></canvas>
+            </div>
+            <div class="mt-4 bg-slate-50 p-3 rounded-lg flex flex-col items-center text-sm">
+                <p class="text-slate-600 text-center w-full">Total Missing Tag IDs: <strong class="text-slate-800">2,025</strong></p>
+                <p class="text-slate-500 text-xs mt-1 w-full text-center">% Base: Total TMCC Traffic (37,890)</p>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- NEW ROW: VEHICLE ANALYTICS -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+        
+        <!-- VEHICLE CLASS COMPARISON -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Vehicle Class Traffic Comparison</h2>
+                    <p class="text-sm text-slate-500">Traffic Volume by Class: MLFF vs TMCC</p>
+                </div>
+                <div class="p-2 bg-purple-50 text-purple-600 rounded-lg">
+                    <i data-lucide="truck" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="vcTrafficChart"></canvas>
+            </div>
+        </div>
+
+        <!-- VEHICLE NUMBER MATCH -->
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">Vehicle Reg No. Match Status</h2>
+                    <p class="text-sm text-slate-500">Cross-referencing license plates (ANPR) vs TMCC</p>
+                </div>
+                <div class="p-2 bg-teal-50 text-teal-600 rounded-lg">
+                    <i data-lucide="scan-line" class="w-5 h-5"></i>
+                </div>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="vehMatchChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- DISCREPANCY TABLE -->
+    <div class="mt-6 bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden mb-12">
+        <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+            <div>
+                <h2 class="text-lg font-bold text-slate-800">Top Discrepancy Action Items</h2>
+                <p class="text-sm text-slate-500">Transactions requiring manual reconciliation</p>
+            </div>
+            <button class="text-sm font-medium text-indigo-600 hover:text-indigo-800">View All (245)</button>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-500 font-medium">
+                    <tr>
+                        <th class="px-6 py-4">Transaction ID (MLFF)</th>
+                        <th class="px-6 py-4">Tag ID</th>
+                        <th class="px-6 py-4">Vehicle No</th>
+                        <th class="px-6 py-4">Discrepancy Type</th>
+                        <th class="px-6 py-4">Description</th>
+                        <th class="px-6 py-4">Severity</th>
+                        <th class="px-6 py-4">Action</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100" id="table-body">
+                    <!-- Injected via JS -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- APPLICATION LOGIC & DATA -->
+    <script>
+        // --- MOCK DATA ---
+        const kpiStats = {
+            mlffTraffic: 38135, tmccTraffic: 37890, 
+            mlffRevenue: 4520500, tmccRevenue: 4480200,
+            mlffNonTagCount: 1635, tmccNonTagCount: 120,
+            mlffExceptionCount: 1222, tmccExceptionCount: 985
+        };
+
+        const exceptionData = [
+            { name: 'Closed Tag', count: 1006, color: '#f43f5e' },
+            { name: 'Low Balance', count: 119, color: '#f59e0b' },
+            { name: 'Hotlist', count: 74, color: '#ea580c' },
+            { name: 'Blacklist', count: 23, color: '#9f1239' },
+            { name: 'Exempted', count: 18, color: '#10b981' },
+        ];
+
+        const classReconciliationData = [
+            { class: 'VC4', MLFF_Rev: 1200000, TMCC_Rev: 1190000 },
+            { class: 'VC7', MLFF_Rev: 850000, TMCC_Rev: 845000 },
+            { class: 'VC12', MLFF_Rev: 1450000, TMCC_Rev: 1430000 },
+            { class: 'VC20', MLFF_Rev: 1020500, TMCC_Rev: 1015200 },
+        ];
+
+        const tagVsNonTagData = [
+            { name: 'TAG (Tag ID Present)', value: 36500, color: '#10b981' },
+            { name: 'Non-TAG (No Tag ID)', value: 1635, color: '#64748b' }
+        ];
+
+        const hourlyTrendData = [
+            { hour: '00:00', MLFF: 1200, TMCC: 1180 },
+            { hour: '04:00', MLFF: 800, TMCC: 790 },
+            { hour: '08:00', MLFF: 2400, TMCC: 2350 },
+            { hour: '12:00', MLFF: 3100, TMCC: 3050 },
+            { hour: '16:00', MLFF: 2800, TMCC: 2780 },
+            { hour: '20:00', MLFF: 3500, TMCC: 3450 },
+            { hour: '23:59', MLFF: 1500, TMCC: 1460 },
+        ];
+
+        const tagMatchData = [
+            { name: 'Matched (Both Systems)', value: 37000, color: '#3b82f6' },
+            { name: 'MLFF Only (Missing in TMCC)', value: 1135, color: '#f59e0b' },
+            { name: 'TMCC Only (Missing in MLFF)', value: 890, color: '#ef4444' }
+        ];
+
+        const missingTxnData = [
+            { name: 'Missing in TMCC', value: 1135, color: '#f59e0b' },
+            { name: 'Missing in MLFF', value: 890, color: '#ef4444' }
+        ];
+
+        // NEW DATA: Vehicle Class Traffic Comparison
+        const vcTrafficData = [
+            { class: 'VC4', MLFF: 14500, TMCC: 14450 },
+            { class: 'VC7', MLFF: 8200, TMCC: 8150 },
+            { class: 'VC12', MLFF: 10500, TMCC: 10400 },
+            { class: 'VC14', MLFF: 1350, TMCC: 1320 },
+            { class: 'VC20', MLFF: 3585, TMCC: 3570 }
+        ];
+
+        // NEW DATA: Vehicle Reg No. Match
+        const vehMatchData = [
+            { name: 'Matched (Both Systems)', value: 35600, color: '#8b5cf6' },
+            { name: 'MLFF Only (Mismatch/Missing)', value: 2535, color: '#f59e0b' },
+            { name: 'TMCC Only (Mismatch/Missing)', value: 2290, color: '#ef4444' }
+        ];
+
+        const discrepanciesList = [
+            { id: '91000013C2606815140840', tagId: '34161FA8203290D4CE262720', vehicleNo: 'GJ21Y9394', type: 'Status Mismatch', desc: 'MLFF InProcess, missing in TMCC', severity: 'High' },
+            { id: '91000013B2606890180186', tagId: '34161FA820328EE83FCFACA0', vehicleNo: 'MH15GX6618', type: 'Class Mismatch', desc: 'MLFF: VC14, TMCC: VC12', severity: 'Medium' },
+            { id: '91000011B2606816870004', tagId: '34161FA8203289720A8F31C0', vehicleNo: 'GJ05AZ9638', type: 'Revenue Leak', desc: 'Tag Active in MLFF, TMCC Status Failed', severity: 'High' },
+            { id: '91000013A2606855000755', tagId: '34161FA8203290D4CE026D00', vehicleNo: 'GJ22T1616', type: 'Missing Record', desc: 'Present in MLFF detail, absent in TMCC', severity: 'Medium' },
+        ];
+
+        // --- UTILS ---
+        const formatCurrency = (val) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(val);
+        const formatNum = (val) => val.toLocaleString('en-IN');
+
+        // --- RENDER KPIs ---
+        const renderKpiCards = () => {
+            const container = document.getElementById('kpi-container');
+            const kpis = [
+                { title: 'Total Traffic Volume', mlff: kpiStats.mlffTraffic, tmcc: kpiStats.tmccTraffic, icon: 'car', color: 'blue', isCurrency: false },
+                { title: 'Processed Revenue', mlff: kpiStats.mlffRevenue, tmcc: kpiStats.tmccRevenue, icon: 'credit-card', color: 'emerald', isCurrency: true },
+                { title: 'Non-TAG (Missing Tag ID)', mlff: kpiStats.mlffNonTagCount, tmcc: kpiStats.tmccNonTagCount, icon: 'alert-triangle', color: 'amber', isCurrency: false },
+                { title: 'Exception Tags', mlff: kpiStats.mlffExceptionCount, tmcc: kpiStats.tmccExceptionCount, icon: 'shield-alert', color: 'rose', isCurrency: false }
+            ];
+
+            kpis.forEach(kpi => {
+                const diff = kpi.mlff - kpi.tmcc;
+                const formattedDiff = kpi.isCurrency ? formatCurrency(Math.abs(diff)) : formatNum(Math.abs(diff));
+                const formattedMlff = kpi.isCurrency ? formatCurrency(kpi.mlff) : formatNum(kpi.mlff);
+                const formattedTmcc = kpi.isCurrency ? formatCurrency(kpi.tmcc) : formatNum(kpi.tmcc);
+                
+                let trendClass = 'text-amber-600';
+                let trendIcon = 'activity';
+                if (diff > 0) { trendClass = 'text-rose-500'; trendIcon = 'trending-up'; }
+                else if (diff < 0) { trendClass = 'text-emerald-500'; trendIcon = 'trending-down'; }
+
+                container.innerHTML += `
+                    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex flex-col relative overflow-hidden">
+                        <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full opacity-10 bg-${kpi.color}-500"></div>
+                        <div class="flex justify-between items-center mb-4 relative z-10">
+                            <h3 class="text-slate-600 font-semibold text-sm">${kpi.title}</h3>
+                            <div class="p-2 rounded-lg bg-${kpi.color}-500 bg-opacity-20">
+                                <i data-lucide="${kpi.icon}" class="w-5 h-5 text-${kpi.color}-500"></i>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 mb-4 relative z-10">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">MLFF</p>
+                                <p class="text-lg font-extrabold text-slate-800">${formattedMlff}</p>
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider mb-1">TMCC</p>
+                                <p class="text-lg font-extrabold text-slate-800">${formattedTmcc}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center text-sm font-medium ${trendClass} relative z-10">
+                            <i data-lucide="${trendIcon}" class="w-4 h-4 mr-1.5"></i>
+                            <span>Gap: ${formattedDiff}</span>
+                            <span class="text-slate-400 font-normal ml-2">variance</span>
+                        </div>
+                    </div>
+                `;
+            });
+        };
+
+        // --- RENDER EXCEPTIONS BAR ---
+        const renderExceptions = () => {
+            const container = document.getElementById('exceptions-container');
+            const totalExceptions = 1222;
+            exceptionData.forEach(item => {
+                const percentage = (item.count / totalExceptions) * 100;
+                container.innerHTML += `
+                    <div>
+                        <div class="flex justify-between text-sm font-medium mb-1">
+                            <span class="text-slate-700">${item.name}</span>
+                            <span class="text-slate-900">${formatNum(item.count)}</span>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2.5">
+                            <div class="h-2.5 rounded-full" style="width: ${percentage}%; background-color: ${item.color}"></div>
+                        </div>
+                    </div>
+                `;
+            });
+        };
+
+        // --- RENDER TABLE ---
+        const renderTable = () => {
+            const tbody = document.getElementById('table-body');
+            discrepanciesList.forEach(row => {
+                const sevClass = row.severity === 'High' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-700';
+                tbody.innerHTML += `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="px-6 py-4 font-mono text-xs text-slate-600">${row.id}</td>
+                        <td class="px-6 py-4 font-mono text-xs text-slate-500">${row.tagId}</td>
+                        <td class="px-6 py-4 font-medium text-slate-700">${row.vehicleNo}</td>
+                        <td class="px-6 py-4 font-medium text-slate-800">${row.type}</td>
+                        <td class="px-6 py-4 text-slate-500 truncate max-w-xs">${row.desc}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${sevClass}">${row.severity}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <button class="text-indigo-600 hover:text-indigo-800 font-medium text-sm">Resolve</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        };
+
+        // --- INITIALIZE CHARTS ---
+        const initCharts = () => {
+            Chart.defaults.font.family = 'Inter, ui-sans-serif, system-ui, -apple-system, sans-serif';
+            Chart.defaults.color = '#64748b';
+            
+            // Register DataLabels globally
+            Chart.register(ChartDataLabels);
+
+            // 1. Revenue Chart
+            new Chart(document.getElementById('revenueChart'), {
+                type: 'bar',
+                data: {
+                    labels: classReconciliationData.map(d => d.class),
+                    datasets: [
+                        { label: 'MLFF Source', data: classReconciliationData.map(d => d.MLFF_Rev), backgroundColor: '#3b82f6', borderRadius: 4 },
+                        { label: 'TMCC Settled', data: classReconciliationData.map(d => d.TMCC_Rev), backgroundColor: '#10b981', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 20 } }, 
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatCurrency(ctx.raw)}` } },
+                        datalabels: {
+                            anchor: 'end', align: 'top',
+                            formatter: (value) => `₹${(value/100000).toFixed(1)}L`,
+                            color: '#475569', font: { weight: 'bold', size: 10 }
+                        }
+                    },
+                    scales: {
+                        y: { border: {display: false}, grid: {color: '#f1f5f9'}, ticks: { callback: val => `₹${val/100000}L` } },
+                        x: { border: {display: false}, grid: {display: false} }
+                    }
+                }
+            });
+
+            // 2. Tag vs Non-Tag Pie Chart
+            new Chart(document.getElementById('tagPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: tagVsNonTagData.map(d => d.name),
+                    datasets: [{
+                        data: tagVsNonTagData.map(d => d.value),
+                        backgroundColor: tagVsNonTagData.map(d => d.color),
+                        borderWidth: 0, hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '70%',
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        datalabels: {
+                            color: '#ffffff', formatter: (value) => formatNum(value),
+                            font: { weight: 'bold', size: 14 }
+                        }
+                    }
+                }
+            });
+
+            // 3. Traffic Trend Chart
+            new Chart(document.getElementById('trafficChart'), {
+                type: 'line',
+                data: {
+                    labels: hourlyTrendData.map(d => d.hour),
+                    datasets: [
+                        { label: 'MLFF Traffic', data: hourlyTrendData.map(d => d.MLFF), borderColor: '#3b82f6', backgroundColor: '#3b82f6', borderWidth: 3, tension: 0.4 },
+                        { label: 'TMCC Traffic', data: hourlyTrendData.map(d => d.TMCC), borderColor: '#64748b', backgroundColor: '#64748b', borderWidth: 2, borderDash: [5, 5], tension: 0.4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+                    layout: { padding: { top: 20 } },
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        datalabels: {
+                            anchor: 'end', align: 'top', offset: 4, formatter: (value) => formatNum(value),
+                            color: (context) => context.dataset.borderColor, font: { size: 10, weight: '600' }
+                        }
+                    },
+                    scales: {
+                        y: { border: {display: false}, grid: {color: '#f1f5f9'} },
+                        x: { border: {display: false}, grid: {display: false} }
+                    }
+                }
+            });
+
+            // 4. Tag Match Horizontal Chart
+            new Chart(document.getElementById('tagMatchChart'), {
+                type: 'bar',
+                data: {
+                    labels: tagMatchData.map(d => d.name),
+                    datasets: [{
+                        label: 'Tag Count', data: tagMatchData.map(d => d.value),
+                        backgroundColor: tagMatchData.map(d => d.color),
+                        borderRadius: 4, barThickness: 32
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { right: 50 } }, 
+                    plugins: { 
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end', align: 'right', formatter: (value) => formatNum(value),
+                            color: '#475569', font: { weight: 'bold', size: 12 }
+                        }
+                    },
+                    scales: {
+                        x: { border: {display: false}, grid: {color: '#f1f5f9'} },
+                        y: { border: {display: false}, grid: {display: false}, ticks: { color: '#475569', font: { weight: '500' } } }
+                    }
+                }
+            });
+
+            // 5. Missing Transactions % Chart
+            new Chart(document.getElementById('missingPieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: missingTxnData.map(d => d.name),
+                    datasets: [{
+                        data: missingTxnData.map(d => d.value),
+                        backgroundColor: missingTxnData.map(d => d.color),
+                        borderWidth: 2, borderColor: '#ffffff', hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, cutout: '65%', layout: { padding: { bottom: 10 } },
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        datalabels: {
+                            color: '#ffffff', 
+                            formatter: (value) => ((value / kpiStats.tmccTraffic) * 100).toFixed(1) + '%',
+                            font: { weight: 'bold', size: 14 }
+                        }
+                    }
+                }
+            });
+
+            // 6. Vehicle Class Traffic Bar Chart
+            new Chart(document.getElementById('vcTrafficChart'), {
+                type: 'bar',
+                data: {
+                    labels: vcTrafficData.map(d => d.class),
+                    datasets: [
+                        { label: 'MLFF Counts', data: vcTrafficData.map(d => d.MLFF), backgroundColor: '#a855f7', borderRadius: 4 },
+                        { label: 'TMCC Counts', data: vcTrafficData.map(d => d.TMCC), backgroundColor: '#d8b4fe', borderRadius: 4 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false, layout: { padding: { top: 25 } }, 
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+                        datalabels: {
+                            anchor: 'end', align: 'top', formatter: (value) => formatNum(value),
+                            color: '#475569', font: { weight: 'bold', size: 9 }, rotation: -45, offset: 2
+                        }
+                    },
+                    scales: {
+                        y: { border: {display: false}, grid: {color: '#f1f5f9'} },
+                        x: { border: {display: false}, grid: {display: false} }
+                    }
+                }
+            });
+
+            // 7. Vehicle Reg No Match Chart
+            new Chart(document.getElementById('vehMatchChart'), {
+                type: 'bar',
+                data: {
+                    labels: vehMatchData.map(d => d.name),
+                    datasets: [{
+                        label: 'Vehicle Count', data: vehMatchData.map(d => d.value),
+                        backgroundColor: vehMatchData.map(d => d.color),
+                        borderRadius: 4, barThickness: 28
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { right: 50 } }, 
+                    plugins: { 
+                        legend: { display: false },
+                        datalabels: {
+                            anchor: 'end', align: 'right', formatter: (value) => formatNum(value),
+                            color: '#475569', font: { weight: 'bold', size: 11 }
+                        }
+                    },
+                    scales: {
+                        x: { border: {display: false}, grid: {color: '#f1f5f9'} },
+                        y: { border: {display: false}, grid: {display: false}, ticks: { color: '#475569', font: { weight: '500' }, callback: function(value, index) { return this.getLabelForValue(value).split(' (')[0]; } } }
+                    }
+                }
+            });
+        };
+
+        // --- EXECUTE ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderKpiCards();
+            renderExceptions();
+            renderTable();
+            initCharts();
+            lucide.createIcons(); 
+        });
+
+    </script>
+</body>
+</html>
